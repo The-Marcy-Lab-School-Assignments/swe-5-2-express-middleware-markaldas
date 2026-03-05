@@ -18,8 +18,15 @@ const quotes = [
   { id: 10, author: 'Leonardo da Vinci', topic: 'art', text: 'Simplicity is the ultimate sophistication.' },
 ];
 
-// TODO: Define middleware here
+let pathToFrontend = path.join(__dirname, '../frontend');
+const serveStatic = express.static(pathToFrontend);
 
+// TODO: Define middleware here
+const logRoutes = (req, res, next) => {
+  const time = new Date().toLocaleString();
+  console.log(`${req.method}: ${req.originalUrl} - ${time}`);
+  next();
+}
 // 1. logRoutes — logs the HTTP method, URL, and timestamp for every request, then calls next()
 
 // 2. express.static() — generates middleware that serves files from the frontend/ folder
@@ -30,6 +37,30 @@ const quotes = [
 
 
 // TODO: Define controllers here
+const serveQuotes = (req, res, next) => {
+  const { topic } = req.query;
+  if (topic) {
+    const quote = quotes.filter(quote => quote.topic === topic);
+    res.send(quote);
+  }
+  res.send(quotes);
+};
+
+const findQuote = (req, res, next) => {
+  const { id } = req.params;
+  const quote = quotes.find(quote => quote.id === Number(id));
+  if (!quote) {
+    res.status(404).send({ message: "User not found" });
+    return;
+  }
+
+  res.send(quote);
+}
+
+const serve404 = (req, res) => {
+  res.status(404).send({ error: `Not found: ${req.originalURL}` })
+}
+
 
 // listQuotes — sends all quotes as JSON
 //   If the request includes a ?topic= query string, send only quotes with a matching topic
@@ -40,9 +71,13 @@ const quotes = [
 
 
 // TODO: Register endpoints here
-
+app.use(serveStatic);
+app.use(logRoutes);
 // GET /api/quotes
 // GET /api/quotes/:id
+app.get('/api/quotes', serveQuotes);
+app.get('/api/quotes/:id', findQuote);
+app.use(serve404);
 
 
 
